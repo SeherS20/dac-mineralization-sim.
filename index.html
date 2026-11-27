@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Air to Stone — DAC Simulation</title>
+  <style>
+    body { font: 16px system-ui, sans-serif; max-width: 850px; margin: 2rem auto; padding: 0 1rem; color: #17324d; background: #f4f8fa; }
+    h1 { margin-bottom: .25rem; }
+    .note { color: #526579; }
+    .layout { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1.5rem; }
+    section, .result { background: white; border-radius: 12px; padding: 1rem; box-shadow: 0 2px 10px #17324d12; }
+    label { display: block; margin: 1rem 0; }
+    input { width: 100%; }
+    .flow { display: flex; align-items: center; justify-content: space-around; gap: .5rem; margin: 1.5rem 0; }
+    .stage { background: #e2f2f4; border-radius: 10px; padding: .8rem; text-align: center; flex: 1; }
+    .arrow { font-size: 1.5rem; }
+    .result { margin-top: 1rem; }
+    .big { font-size: 1.5rem; font-weight: 700; }
+    @media (max-width: 650px) { .layout { grid-template-columns: 1fr; } .flow { flex-wrap: wrap; } }
+  </style>
+</head>
+<body>
+  <h1>Air to Stone</h1>
+  <p class="note">Explore how direct air capture and mineralization move carbon from air into rock.</p>
+
+  <div class="layout">
+    <section>
+      <h2>Controls</h2>
+      <label>Airflow: <span id="airLabel"></span> m³/hour
+        <input id="air" type="range" min="100" max="2000" step="100" value="800">
+      </label>
+      <label>Run time: <span id="timeLabel"></span> hours
+        <input id="time" type="range" min="1" max="24" value="8">
+      </label>
+      <label>Capture efficiency: <span id="captureLabel"></span>%
+        <input id="capture" type="range" min="10" max="100" step="5" value="75">
+      </label>
+      <label>Calcium hydroxide feedstock: <span id="feedLabel"></span> kg
+        <input id="feed" type="range" min="0" max="100" step="1" value="20">
+      </label>
+      <label>Energy emissions: <span id="energyLabel"></span> kg CO₂ per kg captured
+        <input id="energy" type="range" min="0" max="2" step="0.05" value="0.3">
+      </label>
+    </section>
+
+    <section>
+      <h2>Carbon pathway</h2>
+      <div class="flow">
+        <div class="stage">🌬️<br>Air</div><div class="arrow">→</div>
+        <div class="stage">🧰<br>Capture</div><div class="arrow">→</div>
+        <div class="stage">🪨<br>Mineralization</div>
+      </div>
+      <p class="note">Mineralization model: Ca(OH)₂ + CO₂ → CaCO₃ + H₂O</p>
+      <p class="note">Illustrative model only; real systems have additional materials, energy needs, and process limits.</p>
+    </section>
+  </div>
+
+  <section class="result">
+    <h2>Results for this run</h2>
+    <p>CO₂ entering with processed air: <strong id="incoming"></strong> kg</p>
+    <p>CO₂ captured: <strong id="captured"></strong> kg</p>
+    <p>CO₂ mineralized: <strong id="mineralized"></strong> kg</p>
+    <p>Estimated emissions from energy: <strong id="emissions"></strong> kg CO₂</p>
+    <p class="big">Estimated net removal: <span id="net"></span> kg CO₂</p>
+  </section>
+
+  <script>
+    const ids = ["air", "time", "capture", "feed", "energy"];
+    const controls = Object.fromEntries(ids.map(id => [id, document.getElementById(id)]));
+
+    function update() {
+      const air = Number(controls.air.value);
+      const hours = Number(controls.time.value);
+      const efficiency = Number(controls.capture.value) / 100;
+      const feedstock = Number(controls.feed.value);
+      const energyPerKg = Number(controls.energy.value);
+
+      // Approximate CO₂ content of air near room temperature and sea-level pressure.
+      const incoming = air * hours * 0.00076;
+      const captured = incoming * efficiency;
+      const mineralized = Math.min(captured, feedstock * 0.594);
+      const emissions = captured * energyPerKg;
+      const net = mineralized - emissions;
+
+      document.getElementById("airLabel").textContent = air;
+      document.getElementById("timeLabel").textContent = hours;
+      document.getElementById("captureLabel").textContent = Math.round(efficiency * 100);
+      document.getElementById("feedLabel").textContent = feedstock;
+      document.getElementById("energyLabel").textContent = energyPerKg.toFixed(2);
+
+      document.getElementById("incoming").textContent = incoming.toFixed(2);
+      document.getElementById("captured").textContent = captured.toFixed(2);
+      document.getElementById("mineralized").textContent = mineralized.toFixed(2);
+      document.getElementById("emissions").textContent = emissions.toFixed(2);
+      document.getElementById("net").textContent = net.toFixed(2);
+    }
+
+    ids.forEach(id => controls[id].addEventListener("input", update));
+    update();
+  </script>
+</body>
+</html>
